@@ -2,23 +2,32 @@
 
 ## Structure
 
-This repository currently contains a React 19 / TypeScript frontend built with Vite.
-React Router defines the landing page, mock login, and role-specific portal routes in
-`frontend/src/App.tsx`. There is no backend implementation in this checkout.
+Timely has a React 19 / TypeScript frontend built with Vite (`frontend/`) and a serverless AWS backend
+(`backend/`). React Router defines the landing page, Cognito sign-in and the five role portals in
+`frontend/src/App.tsx`. Every route, role check, error and the audit event format are in the
+[API reference](api-reference.md).
 
 | Area | Responsibility |
 |---|---|
+| `backend/template.yaml` | SAM template for the `Timely` stack: VPC, RDS PostgreSQL, Cognito, API Gateway, 13 Lambdas, SQS, SNS, DynamoDB, KMS, EventBridge Scheduler, CloudWatch alarms |
+| `backend/functions/*` | One Lambda per area: 9 behind the API, plus `audit-writer`, `timesheet-reminder`, `notification-worker` and `db-init` |
+| `backend/layers/common` | `payroll_common` layer shared by every Lambda: routing, auth and role checks, database, validation, audit queue, pay rules |
+| `backend/db` | Schema, migration, seed and demo data |
+| `backend/tests` | Unit tests (layer), DB tests (SQL against PostgreSQL) and integration tests (each Lambda) |
+| `frontend/infra/template.yaml` | `TimelyWeb` stack: private S3 bucket and CloudFront |
 | `frontend/src/pages/employee` | Time entry/submission, earnings dashboard, pay stubs, profile |
-| `frontend/src/pages/it` | Account creation, roles, titles, status, credentials |
+| `frontend/src/pages/it` | Account creation, roles, titles, status, credentials, teams, auditor accounts |
 | `frontend/src/pages/manager` | Team timesheet review, projects and assignments, team directory |
 | `frontend/src/pages/payroll_admin` | Payroll dashboard, employee directory and records, payroll releases, positions, and stat holidays |
+| `frontend/src/pages/auditor` | Read-only audit log for external auditors, with filters and CSV export (unlisted; linked from the landing page footer) |
 | `frontend/src/lib/{employee,it,manager}` | Typed API contracts, mock implementations, placeholder sessions, domain helpers |
 | `frontend/src/lib/payroll_admin` | Payroll Admin API types/client, mock data, and domain helpers |
 | `frontend/src/components/ui` | Shared Radix/shadcn-style controls, cards, tables, sidebar, dialogs, charts |
 | `frontend/src/components/it` | Reusable IT-specific tables and dialogs |
 | `frontend/src/components/PageHeader.tsx` | Shared page heading and action layout |
 | `frontend/src/index.css` | Tailwind setup, shared theme tokens and light/dark styles |
-| `docs/*-api.md` | Proposed backend contracts |
+| `docs/api-reference.md` | The deployed API: authentication, conventions, every route, audit trail, background functions |
+| `docs/*-api.md` | What each portal expects from the API |
 
 The Payroll Admin portal is available under `/payroll` and uses a dedicated layout and API layer.
 Its API contract is documented in [`payroll-admin-api.md`](payroll-admin-api.md). Employee pay-stub
@@ -43,28 +52,31 @@ aggregation and filters. Payroll Releases displays periods and release eligibili
 period release endpoint; positions and stat holidays use their documented management endpoints.
 The mock implementation supports local portal workflows when `VITE_API_BASE_URL` is not configured.
 
-## Review findings and backend integration work
+## Known limitations
 
-1. **Production authentication and authorization need environment and backend integration.** The frontend
-   has Cognito login/session and role-aware portal flows, but a deployment still needs valid Cognito and
-   API configuration, working token forwarding, and backend enforcement of roles, team membership,
-   project ownership, and payroll locks. Confirm the active-role header/session convention across clients.
-2. **Mock data is isolated by portal.** Manager matches the IT seed's names/IDs, but stores its own data.
-   Employee submissions do not appear automatically in Manager, and manager approvals do not update
-   the employee store. This demo is for exercising Manager workflows independently.
-3. **The workbook is newer than parts of the existing contracts.** Manager uses the newer whole-period
-   review routes and project resource routes. The workbook uses numeric project codes while employee
-   mocks use formatted strings such as `PRJ-100`. Normalize these when agreeing on backend shapes.
-   No existing employee/IT contract was rewritten as part of Manager work.
-4. **Pay-period selection needs an authorized schedule source.** Existing employee code correctly asks
-   its API for backend-owned periods. The workbook has no manager schedule endpoint. Manager starts
-   with a clearly documented demo period; live integration must supply period boundaries and enforce
-   review eligibility rather than trusting dates entered in the browser.
-5. **Build/lint have warnings.** Vite reports the existing `__dirname` configuration and large output chunks.
+1. **Mock mode keeps each portal's data separate.** Without `VITE_API_BASE_URL`, each portal uses its own
+   browser mock, so an employee's submission does not show up in the Manager mock. The deployed app always
+   uses the real API.
+2. **Reports are pay reports.** Employees see their pay by year, quarter and month, and payroll admins see
+   pay by employee for a pay date, a range of pay dates or a year. There are no reports by project or by week.
+3. **Email is used for reminders only.** Pay stubs are viewed and downloaded in the app; nothing emails
+   them, and approvals and rejections are not emailed.
+4. **Build/lint have warnings.** Vite reports the existing `__dirname` configuration and large output chunks.
    Oxlint reports Fast Refresh/export and React-effect/purity warnings across existing files and portals.
    These are warnings, not build errors.
 
 ## Validation
+
+From `backend` (the `Backend` workflow runs the same suite before every deploy):
+
+```text
+pip install -r requirements-dev.txt
+pytest -ra
+```
+
+Unit tests cover the `payroll_common` layer (auth, validation, pay rules, release). DB tests run the SQL
+against PostgreSQL in Docker and are skipped when Docker is not running. Integration tests call each
+Lambda handler with API Gateway events. See [`backend/tests/README.md`](../backend/tests/README.md).
 
 From `frontend`:
 
