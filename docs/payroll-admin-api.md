@@ -1,5 +1,7 @@
 # Payroll Admin API
 
+The deployed routes, roles, errors and audit format are in the [API reference](api-reference.md).
+
 Contract used by the Payroll Admin portal (`frontend/src/pages/payroll_admin`). TypeScript shapes live in
 [`frontend/src/lib/payroll_admin/types.ts`](../frontend/src/lib/payroll_admin/types.ts), and the HTTP client
 and in-browser mock are in [`api.ts`](../frontend/src/lib/payroll_admin/api.ts) and

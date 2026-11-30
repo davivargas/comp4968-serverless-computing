@@ -1,5 +1,7 @@
 # IT Admin API
 
+The deployed routes, roles, errors and audit format are in the [API reference](api-reference.md).
+
 Contract the IT portal (`frontend/src/pages/it`) is built against. TypeScript shapes live in
 [`frontend/src/lib/it/types.ts`](../frontend/src/lib/it/types.ts); the client is
 [`api.ts`](../frontend/src/lib/it/api.ts). Until `VITE_API_BASE_URL` is set, the frontend uses an
@@ -9,6 +11,8 @@ Conventions are the same as the [employee API](./employee-api.md). Every call se
 Passwords are never returned. Errors are non-2xx with a message the UI shows as-is.
 
 Roles: `EMPLOYEE`, `MANAGER`, `PAYROLL_ADMIN`, `IT`. Everyone is an employee and has at most one extra role.
+External auditors are separate accounts (`AUDITOR`) that IT manages under `/it/auditors`; see the
+[API reference](api-reference.md#it-admin-account-management).
 Account status: `ACTIVE`, `DEACTIVATED`.
 
 A **user** is `{ employeeId, firstName, lastName, email, phone, address | null, status, hireDate, role,

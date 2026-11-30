@@ -1,4 +1,6 @@
-# Employee API (proposed)
+# Employee API
+
+The deployed routes, roles, errors and audit format are in the [API reference](api-reference.md).
 
 Contract the employee portal (`frontend/src/pages/employee`) is built against. TypeScript shapes live in
 [`frontend/src/lib/employee/types.ts`](../frontend/src/lib/employee/types.ts); the client is

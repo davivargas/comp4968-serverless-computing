@@ -1,4 +1,6 @@
-# Manager API (proposed)
+# Manager API
+
+The deployed routes, roles, errors and audit format are in the [API reference](api-reference.md).
 
 Contract for `frontend/src/pages/manager`. Types live in
 [`types.ts`](../frontend/src/lib/manager/types.ts), the client in
