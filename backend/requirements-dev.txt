@@ -7,5 +7,8 @@ boto3
 pytest>=8
 pytest-cov
 
+# Reads template.yaml in tests/unit/test_template_alarms.py
+PyYAML>=6
+
 # Starts a throwaway Postgres in Docker for the tests in tests/db
 testcontainers>=4.8
