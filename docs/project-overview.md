@@ -76,7 +76,9 @@ pytest -ra
 
 Unit tests cover the `payroll_common` layer (auth, validation, pay rules, release). DB tests run the SQL
 against PostgreSQL in Docker and are skipped when Docker is not running. Integration tests call each
-Lambda handler with API Gateway events. See [`backend/tests/README.md`](../backend/tests/README.md).
+Lambda handler with API Gateway events. End-to-end tests (`pytest -m e2e`) sign in to Cognito as each role
+and call the deployed API; they are skipped unless a deployment and credentials are configured. See
+[`backend/tests/README.md`](../backend/tests/README.md).
 
 From `frontend`:
 
