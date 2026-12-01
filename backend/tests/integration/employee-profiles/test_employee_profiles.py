@@ -1,3 +1,4 @@
+import contextlib
 import importlib.util
 import json
 import sys
@@ -72,6 +73,38 @@ def test_update_profile_rejects_empty_or_invalid_updates_before_db(monkeypatch, 
 
     assert exc.value.status == 400
     assert str(exc.value) == message
+
+
+def test_update_profile_audits_only_the_fields_that_changed(monkeypatch):
+    """The whole address and both bank numbers are sent, but only the differences are logged."""
+    rows = {
+        "FROM employee": {"phone": None, "street": "1 Main St", "city": "Vancouver", "province": "BC",
+                          "postal_code": "V6B 1A1", "country": "CA"},
+        "FROM direct_deposit": {"institution_no": "001", "transit_no": "12345", "account_last4": "6789"},
+    }
+    audits = []
+    monkeypatch.setattr(employee_profiles, "transaction", lambda: contextlib.nullcontext(object()))
+    monkeypatch.setattr(employee_profiles, "one",
+                        lambda conn, sql, params: next(row for key, row in rows.items() if key in sql))
+    monkeypatch.setattr(employee_profiles, "query", lambda *args: None)
+    monkeypatch.setattr(employee_profiles, "_profile", lambda conn, emp_id: {})
+    monkeypatch.setattr(employee_profiles, "audit", lambda conn, ctx, *args: audits.append(args))
+
+    def update(street, transit):
+        body = {"address": {"street": street, "city": "Vancouver", "province": "BC",
+                            "postalCode": "V6B 1A1", "country": "CA"},
+                "directDeposit": {"institutionNumber": "001", "transitNumber": transit}}
+        employee_profiles.update_profile({"pathParameters": {"id": "17"}, "body": json.dumps(body)},
+                                         {"employee_id": 17})
+
+    update("1 Main St", "12345")
+    assert audits == []
+
+    update("2 Main St", "54321")
+    assert audits == [
+        ("employee", 17, "UPDATE", {"street": "1 Main St"}, {"street": "2 Main St"}),
+        ("direct_deposit", 17, "UPDATE", {"transit_no": "12345"}, {"transit_no": "54321"}),
+    ]
 
 
 def test_lambda_handler_routes_get_me(monkeypatch):

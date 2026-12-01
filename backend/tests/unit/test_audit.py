@@ -7,7 +7,7 @@ import uuid
 
 import pytest
 
-from payroll_common.audit import audit, begin, discard, flush, set_sender
+from payroll_common.audit import audit, begin, changed, discard, flush, set_sender
 
 """Unit tests for payroll_common.audit, which builds audit-log messages
 and sends them to SQS only once the database transaction commits.
@@ -210,3 +210,11 @@ def test_sqs_partial_rejection_raises(sqs):
     sqs["reply"] = {"Failed": [{"Id": "0", "Code": "InternalError"}]}
     with pytest.raises(RuntimeError, match="SQS rejected 1 audit message"):
         audit(None, CTX, "team", 1, "INSERT", None, {})
+
+
+def test_changed_keeps_only_the_fields_that_differ():
+    """Fields sent with their current value are left out of both sides."""
+    old = {"street": "1 Main St", "city": "Vancouver", "phone": None, "id": 7}
+    new = {"street": "2 Main St", "city": "Vancouver", "phone": None}
+    assert changed(old, new) == ({"street": "1 Main St"}, {"street": "2 Main St"})
+    assert changed(old, {"city": "Vancouver"}) == ({}, {})

@@ -3,7 +3,7 @@ import datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from payroll_common import payroll as payroll
-from payroll_common.audit import audit
+from payroll_common.audit import audit, changed
 from payroll_common.auth import with_auth
 from payroll_common.db import get_conn, one, query, transaction
 from payroll_common.http_utils import HttpError, created, no_content, parse_body, router, qs
@@ -158,9 +158,9 @@ def update_position(event, request_context):
             update_assignments = ", ".join(column_name + " = %s" for column_name in changed_column_names)
             query(connection, f"UPDATE position SET {update_assignments} WHERE position_id = %s",
                   [changed_position_fields[column_name] for column_name in changed_column_names] + [position_id])
-            audit(connection, request_context, "position", position_id, "UPDATE",
-                  {column_name: old_position[column_name] for column_name in changed_column_names},
-                  changed_position_fields)
+            before, after = changed(old_position, changed_position_fields)
+            if after:
+                audit(connection, request_context, "position", position_id, "UPDATE", before, after)
         if deleting_position:
             query(connection, "UPDATE position SET is_deleted = true WHERE position_id = %s", (position_id,))
             audit(connection, request_context, "position", position_id, "DELETE", {"is_deleted": False}, {"is_deleted": True})

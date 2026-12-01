@@ -25,6 +25,12 @@ def _redact(d):
     return {k: ("[REDACTED]" if k in SENSITIVE else v) for k, v in d.items()}
 
 
+def changed(old, new):
+    """The (old, new) values of only the fields in `new` that differ from `old`, for auditing an update."""
+    keys = [k for k in new if old.get(k) != new[k]]
+    return {k: old.get(k) for k in keys}, {k: new[k] for k in keys}
+
+
 def set_sender(fn):
     global _sender
     _sender = fn

@@ -3,7 +3,7 @@ import os
 
 import boto3
 
-from payroll_common.audit import audit
+from payroll_common.audit import audit, changed
 from payroll_common.auth import assert_self, with_auth
 from payroll_common.db import get_conn, one, query, transaction
 from payroll_common.http_utils import HttpError, parse_body, router
@@ -84,7 +84,9 @@ def update_profile(event, ctx):
             cols = list(changes)
             query(conn, f"UPDATE employee SET {', '.join(c + ' = %s' for c in cols)}, updated_at = now() WHERE employee_id = %s",
                   [changes[c] for c in cols] + [emp_id])
-            audit(conn, ctx, "employee", emp_id, "UPDATE", {c: old[c] for c in cols}, changes)
+            before, after = changed(old, changes)
+            if after:
+                audit(conn, ctx, "employee", emp_id, "UPDATE", before, after)
         if new_dd:
             prev = one(conn, "SELECT institution_no, transit_no, account_last4 FROM direct_deposit WHERE employee_id = %s FOR UPDATE", (emp_id,))
             if prev is None:
@@ -104,8 +106,13 @@ def update_profile(event, ctx):
                     vals += [encrypted, new_dd["account_no"][-4:]]
                 query(conn, f"UPDATE direct_deposit SET {', '.join(sets)}, updated_at = now() WHERE employee_id = %s", vals + [emp_id])
 
-            audit(conn, ctx, "direct_deposit", emp_id, "UPDATE" if prev else "INSERT", prev,
-                  {**new_dd, **({"account_last4": new_dd["account_no"][-4:]} if "account_no" in new_dd else {})})
+            before, after = prev, {**new_dd, **({"account_last4": new_dd["account_no"][-4:]} if "account_no" in new_dd else {})}
+            if prev:
+                # A supplied account number is always logged: the stored one is encrypted, so it can't be compared.
+                after = {k: v for k, v in after.items() if k in ("account_no", "account_last4") or prev[k] != v}
+                before = {k: prev[k] for k in after if k in prev}
+            if after:
+                audit(conn, ctx, "direct_deposit", emp_id, "UPDATE" if prev else "INSERT", before, after)
         return _profile(conn, emp_id)
 
 

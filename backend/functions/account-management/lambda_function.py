@@ -2,7 +2,7 @@ import os
 
 import boto3
 
-from payroll_common.audit import audit
+from payroll_common.audit import audit, changed
 from payroll_common.auth import with_auth
 from payroll_common.db import get_conn, one, query, transaction
 from payroll_common.http_utils import HttpError, created, no_content, parse_body, qs, router
@@ -186,7 +186,9 @@ def update_user(event, ctx):
         if "email" in ch and ch["email"] != old["email"]:
             cognito().admin_update_user_attributes(UserPoolId=pool(), Username=old["cognito_sub"],
                                                    UserAttributes=[{"Name": "email", "Value": ch["email"]}, {"Name": "email_verified", "Value": "true"}])
-        audit(conn, ctx, "employee", emp_id, "UPDATE", {c: old[c] for c in cols}, ch)
+        before, after = changed(old, ch)
+        if after:
+            audit(conn, ctx, "employee", emp_id, "UPDATE", before, after)
         return get_user(conn, emp_id)
 
 
@@ -294,7 +296,9 @@ def update_team(event, ctx):
         if ch:
             cols = list(ch)
             query(conn, f"UPDATE team SET {', '.join(c + ' = %s' for c in cols)} WHERE team_id = %s", [ch[c] for c in cols] + [tid])
-            audit(conn, ctx, "team", tid, "UPDATE", {c: old[c] for c in cols}, ch)
+            before, after = changed(old, ch)
+            if after:
+                audit(conn, ctx, "team", tid, "UPDATE", before, after)
         if deleting:
             query(conn, "UPDATE team SET is_deleted = true WHERE team_id = %s", (tid,))
             audit(conn, ctx, "team", tid, "DELETE", {"is_deleted": False}, {"is_deleted": True})

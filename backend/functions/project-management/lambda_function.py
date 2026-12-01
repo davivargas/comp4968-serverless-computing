@@ -1,4 +1,4 @@
-from payroll_common.audit import audit
+from payroll_common.audit import audit, changed
 from payroll_common.auth import assert_self, with_auth
 from payroll_common.db import get_conn, one, query, transaction
 from payroll_common.http_utils import HttpError, created, no_content, parse_body, qs, router
@@ -99,7 +99,9 @@ def update_project(event, ctx):
         if ch:
             cols = list(ch)
             query(conn, f"UPDATE project SET {', '.join(c + ' = %s' for c in cols)} WHERE project_id = %s", [ch[c] for c in cols] + [pid])
-            audit(conn, ctx, "project", pid, "UPDATE", {c: old[c] for c in cols}, ch)
+            before, after = changed(old, ch)
+            if after:
+                audit(conn, ctx, "project", pid, "UPDATE", before, after)
         if deleting:
             query(conn, "UPDATE project SET is_deleted = true WHERE project_id = %s", (pid,))
             audit(conn, ctx, "project", pid, "DELETE", {"is_deleted": False}, {"is_deleted": True})
