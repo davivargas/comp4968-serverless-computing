@@ -40,5 +40,7 @@ export interface EmployeeMatch {
   email: string
 }
 
-/** Tables the backend writes audit entries for. */
-export const AUDITED_TABLES = ['employee', 'direct_deposit', 'timesheet_entry', 'team', 'project', 'project_assignment', 'auditor'] as const
+/** Tables offered in the audit log's table filter. Deliberately omits direct_deposit and auditor. */
+export const AUDITED_TABLES = [
+  'employee', 'timesheet_entry', 'team', 'project', 'project_assignment', 'position', 'position_wage', 'paystub', 'pay_period',
+] as const
