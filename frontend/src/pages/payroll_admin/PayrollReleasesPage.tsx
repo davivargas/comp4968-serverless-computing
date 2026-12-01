@@ -1,4 +1,4 @@
-import { Calculator, CheckCircle2, CircleAlert, ExternalLink, LockKeyhole, Send } from 'lucide-react'
+import { Calculator, CheckCircle2, CircleAlert, ExternalLink, LockKeyhole, Send, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import PageHeader from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
@@ -52,7 +52,7 @@ export default function PayrollReleasesPage() {
     </div><Button variant="outline" onClick={() => calculate(openPeriod)}><Calculator /> Calculate payroll</Button></CardContent></Card>}
     <Card><Table><TableHeader><TableRow><TableHead>Pay period</TableHead><TableHead>Pay date</TableHead><TableHead>Employees</TableHead><TableHead>Approvals</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Action</TableHead></TableRow></TableHeader><TableBody>{periods.map((period) => <TableRow key={period.payPeriodId}>
       <TableCell><p className="font-medium">{date(period.start)} – {date(period.end)}</p><p className="text-xs text-muted-foreground">{period.payPeriodId}</p></TableCell><TableCell>{date(period.payDate)}</TableCell><TableCell>{period.employeeCount}</TableCell>
-      <TableCell>{period.unapprovedCount === 0 ? <span className="flex items-center gap-1 text-emerald-600"><CheckCircle2 className="size-4" /> All approved</span> : <span className="flex items-center gap-1 text-amber-600"><CircleAlert className="size-4" /> {period.unapprovedCount} pending</span>}</TableCell>
+      <TableCell>{period.employeeCount === 0 ? <span className="flex items-center gap-1 text-muted-foreground"><Users className="size-4" /> No employees</span> : period.unapprovedCount === 0 ? <span className="flex items-center gap-1 text-emerald-600"><CheckCircle2 className="size-4" /> All approved</span> : <span className="flex items-center gap-1 text-amber-600"><CircleAlert className="size-4" /> {period.unapprovedCount} pending</span>}</TableCell>
       <TableCell>{period.status === 'RELEASED' ? <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100" variant="secondary">Released</Badge> : <Badge variant="outline">Open</Badge>}</TableCell>
       <TableCell className="text-right">{period.status === 'RELEASED' ? <span className="text-xs text-muted-foreground">{period.releasedAt ? `Released ${date(period.releasedAt.slice(0, 10))}` : 'Complete'}</span> : <Button size="sm" disabled={!period.canRelease || releasing === period.payPeriodId} onClick={() => release(period)}>{period.canRelease ? <><Send /> {releasing === period.payPeriodId ? 'Releasing...' : 'Release payroll'}</> : <><LockKeyhole /> Not ready</>}</Button>}</TableCell>
     </TableRow>)}</TableBody></Table>{loading && <CardContent className="p-8 text-center text-sm text-muted-foreground">Loading pay periods...</CardContent>}{!loading && !periods.length && <CardContent className="p-8 text-center text-sm text-muted-foreground">No pay periods found.</CardContent>}</Card>
