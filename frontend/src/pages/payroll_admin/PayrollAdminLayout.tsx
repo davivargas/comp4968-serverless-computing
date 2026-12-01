@@ -1,5 +1,5 @@
 import AccountMenu from '@/components/auth/AccountMenu'
-import { CalendarDays, FileText, LayoutDashboard, Users, WalletCards } from 'lucide-react'
+import { CalendarDays, LayoutDashboard, Users, WalletCards } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ModeToggle } from '@/components/mode-toggle'
 import { Separator } from '@/components/ui/separator'
@@ -15,7 +15,6 @@ import { useSession } from '@/components/auth/session-context'
 const NAV = [
   { to: '/payroll/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/payroll/directory', label: 'Employee Directory', icon: Users },
-  { to: '/payroll/records', label: 'Employee Records', icon: FileText },
   { to: '/payroll/releases', label: 'Payroll Releases', icon: WalletCards },
   { to: '/payroll/stat-holidays', label: 'Stat Holidays', icon: CalendarDays },
 ]
