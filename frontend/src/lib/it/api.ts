@@ -36,13 +36,29 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL as string | undefined
 /** Role sent as X-Active-Role on every call: the role chosen at login. This portal is always IT. */
 const ACTIVE_ROLE: Role = 'IT'
 
+/**
+ * The database ids for employees are integers, so the backend sends `employeeId` / `managerId` as numbers,
+ * but the frontend (types, Select values, comparisons) treats them as strings. Convert them here once,
+ * otherwise a Select item value (number) never matches the value Radix hands back (string) and the
+ * selected option shows blank.
+ */
+const STRING_ID_KEYS = new Set(['employeeId', 'managerId'])
+function stringifyIds(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(stringifyIds)
+  if (v && typeof v === 'object') {
+    return Object.fromEntries(Object.entries(v).map(([k, val]) =>
+      [k, STRING_ID_KEYS.has(k) && typeof val === 'number' ? String(val) : stringifyIds(val)]))
+  }
+  return v
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', 'X-Active-Role': ACTIVE_ROLE, ...(await authHeaders()), ...init?.headers },
   })
   if (!res.ok) throw await apiError(res)
-  return res.status === 204 ? (undefined as T) : res.json()
+  return res.status === 204 ? (undefined as T) : (stringifyIds(await res.json()) as T)
 }
 
 const send = (method: string, body?: unknown) => ({ method, body: body === undefined ? undefined : JSON.stringify(body) })
