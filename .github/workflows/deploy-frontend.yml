@@ -116,12 +116,14 @@ jobs:
 
       # Hashed files under assets/ never change, so browsers may keep them for a year. index.html must
       # always be re-checked, or visitors would keep loading the previous build's asset names.
+      # Old assets are never deleted: a tab opened before this deploy still lazy-loads the previous build's
+      # chunks (e.g. the pay stub PDF code), and a missing object comes back from S3 as a 403.
       - name: Upload to S3
         run: |
           aws s3 sync dist/assets "s3://$WEB_BUCKET/assets" --cache-control "public,max-age=31536000,immutable"
           aws s3 sync dist "s3://$WEB_BUCKET" --exclude "assets/*" --exclude index.html --cache-control "public,max-age=300"
           aws s3 cp dist/index.html "s3://$WEB_BUCKET/index.html" --cache-control "no-cache"
-          aws s3 sync dist "s3://$WEB_BUCKET" --delete
+          aws s3 sync dist "s3://$WEB_BUCKET" --exclude "assets/*" --delete
 
       - name: Refresh CloudFront
         run: |
